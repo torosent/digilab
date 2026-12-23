@@ -84,11 +84,10 @@ export default function Editor() {
   useEffect(() => {
     if (!source) return;
     const frame = requestAnimationFrame(() => {
-      if (compare) renderLook(source.preview, preview.current, 0);
-      else renderLook(source.preview, preview.current, index, strength, lut, effects, stamp?.date ? stamp : null);
+      renderLook(source.preview, preview.current, index, strength, lut, effects, stamp?.date ? stamp : null);
     });
     return () => cancelAnimationFrame(frame);
-  }, [source, compare, index, strength, lut, effects, stamp]);
+  }, [source, index, strength, lut, effects, stamp]);
 
   function adjust(key, value) {
     setCompare(false);
@@ -169,9 +168,9 @@ export default function Editor() {
       {calibrating && <Calibration initial={index} onApply={applyCorrection} />}
       <main hidden={calibrating}>
         <figure>
-          <PhotoView key={source?.id} compare={compare}>
+          <PhotoView key={source?.id} original={compare ? source.preview : null}>
             <canvas ref={preview} width={source?.preview.width || 1600} height={source?.preview.height || 1066}
-              role="img" aria-label={compare || !edited ? 'Original photo' : `${currentLook}, ${index ? `strength ${strength}%, ` : ''}grain ${effects.grain}%${stamp?.date ? `, dated ${stamp.date}` : ''}`} />
+              role="img" aria-label={!edited ? 'Original photo' : `${currentLook}, ${index ? `strength ${strength}%, ` : ''}grain ${effects.grain}%${stamp?.date ? `, dated ${stamp.date}` : ''}`} />
           </PhotoView>
           {source && <figcaption>
             <span id="filename">{sample ? 'Sample photo' : source.file.name}</span>

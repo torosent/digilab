@@ -59,10 +59,22 @@ main{width:min(1160px,92%);margin:clamp(24px,5vh,72px) auto;display:grid;grid-te
 figure{margin:0;min-width:0;text-align:center}
 .print{position:relative;width:fit-content;max-width:100%;margin:auto;background:white;padding:11px;box-shadow:0 2px 4px #332d211a,0 10px 25px #332d2114}
 .print canvas{display:block;width:auto;height:auto;max-width:100%;max-height:clamp(355px,100svh - 260px,730px);object-fit:contain}
-.tag{position:absolute;left:20px;top:20px;background:#191911d9;color:white;padding:5px 9px;border-radius:3px;font-size:13px;pointer-events:none}
-.photo-window{overflow:clip;touch-action:pan-y;cursor:zoom-in;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.photo-window{position:relative;overflow:clip;touch-action:pan-y;cursor:zoom-in;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 .photo-window[data-zoomed=true]{touch-action:none;cursor:grab}
 .photo-window[data-zoomed=true]:active{cursor:grabbing}
+.comparison,.original{position:absolute;inset:0;pointer-events:none}
+.comparison{display:flex}
+.original{clip-path:inset(0 calc(100% - var(--split)) 0 0);background:white}
+.side{position:relative;container-type:inline-size;width:var(--split);text-align:left}
+.side+.side{flex:1;text-align:right}
+.tag{display:inline-block;margin:9px;background:#191911d9;color:white;padding:5px 9px;border-radius:3px;font-size:13px}
+@container (width < 90px){.tag{display:none}}
+.comparison::after{content:"";position:absolute;inset:0 auto 0 var(--split);width:2px;margin-left:-1px;background:white;box-shadow:0 0 3px #0009}
+.divider{position:absolute;z-index:1;top:0;bottom:0;left:clamp(22px,var(--split),100% - 22px);margin-left:-22px;width:44px;display:grid;place-items:center;cursor:ew-resize;touch-action:pan-y;pointer-events:auto}
+.divider input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;pointer-events:none}
+.divider svg{width:34px;height:34px;padding:5px;border-radius:50%;background:white;box-shadow:0 1px 5px #0006;pointer-events:none}
+.divider:hover svg,.divider input:focus-visible+svg{color:var(--red)}
+.divider input:focus-visible+svg{outline:3px solid #096197;outline-offset:1px}
 .zoom-tools{display:flex;align-items:center;justify-content:center;margin-top:6px;font-size:14px}
 .zoom-tools output{width:56px;font-weight:600;font-variant-numeric:tabular-nums}
 .zoom-tools button{min-width:44px;padding:0 10px;border-radius:5px;gap:5px}
