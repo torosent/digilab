@@ -14,7 +14,7 @@ export default function PhotoView({ children, original }) {
   const frame = useRef(null);
   const beforeCanvas = useRef(null);
   const slider = useRef(null);
-  const sliding = useRef(false);
+  const slide = useRef(null);
   const pointers = useRef(new Map());
   const tap = useRef(null);
   const [view, setView] = useState(fit);
@@ -26,7 +26,7 @@ export default function PhotoView({ children, original }) {
     if (!original) return;
     beforeCanvas.current.getContext('2d').drawImage(original, 0, 0);
     setSplit(50);
-    slider.current.focus({ preventScroll: true });
+    slider.current.focus();
   }, [original]);
 
   useEffect(() => {
@@ -62,25 +62,30 @@ export default function PhotoView({ children, original }) {
     const point = { x: event.clientX, y: event.clientY };
     points.set(event.pointerId, point);
     // A second finger turns even a divider drag into a photo pinch.
-    sliding.current = points.size === 1 && event.target === slider.current?.parentElement;
-    if (sliding.current) {
+    slide.current = null;
+    if (points.size === 1 && event.target === slider.current?.parentElement) {
+      slide.current = { ...point, split, pending: event.pointerType === 'touch' };
       event.preventDefault();
       slider.current.focus({ preventScroll: true });
     }
-    tap.current = points.size === 1 && !sliding.current ? point : null;
+    tap.current = points.size === 1 && !slide.current ? point : null;
   }
 
   function move(event) {
     const points = pointers.current;
     if (!points.has(event.pointerId)) return;
     const rect = frame.current.getBoundingClientRect();
-    if (sliding.current) {
-      points.set(event.pointerId, { x: event.clientX, y: event.clientY });
-      setSplit(splitPercent(event.clientX, rect));
+    const point = { x: event.clientX, y: event.clientY };
+    const drag = slide.current;
+    if (drag) {
+      points.set(event.pointerId, point);
+      if (drag.pending && Math.abs(point.x - drag.x) <= Math.max(5, Math.abs(point.y - drag.y))) return;
+      drag.pending = false;
+      setSplit(splitPercent(drag, point.x, rect));
       return;
     }
     const before = gesture(points, rect);
-    points.set(event.pointerId, { x: event.clientX, y: event.clientY });
+    points.set(event.pointerId, point);
     const after = gesture(points, rect);
     if (tap.current && Math.hypot(event.clientX - tap.current.x, event.clientY - tap.current.y) > 5) {
       tap.current = null;
@@ -96,7 +101,7 @@ export default function PhotoView({ children, original }) {
       setView(current => current.scale === 1 ? reframe(current, 2, point) : reframe(current, 1, point, fit));
     }
     points.delete(event.pointerId);
-    sliding.current = false;
+    slide.current = null;
     tap.current = null;
   }
 
