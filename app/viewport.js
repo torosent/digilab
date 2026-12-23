@@ -1,6 +1,10 @@
 export const fit = { scale: 1, x: 0, y: 0 };
 export const maxZoom = 8;
 
+export function splitPercent(clientX, rect) {
+  return Math.min(100, Math.max(0, Math.round((clientX - rect.left) * 100 / rect.width)));
+}
+
 // Positions are fractions of the frame relative to its center, so rotation and
 // resizing preserve the point under inspection without measuring the canvas.
 export function reframe(view, factor, from = fit, to = from) {

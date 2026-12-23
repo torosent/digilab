@@ -1,6 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { fit, maxZoom, reframe } from '../app/viewport.js';
+import { fit, maxZoom, reframe, splitPercent } from '../app/viewport.js';
+
+test('comparison uses the visible frame and stops at either edge during captured drags', () => {
+  const frame = { left: 40, width: 320 };
+  assert.equal(splitPercent(200, frame), 50);
+  assert.equal(splitPercent(120, frame), 25);
+  assert.equal(splitPercent(10, frame), 0);
+  assert.equal(splitPercent(400, frame), 100);
+});
 
 test('a moving pinch keeps the same image point under its midpoint', () => {
   const from = { x: .25, y: -.25 };

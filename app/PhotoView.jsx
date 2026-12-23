@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
-import { fit, maxZoom, reframe } from './viewport';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { fit, maxZoom, reframe, splitPercent } from './viewport';
 
 function gesture(points, rect) {
   const [a, b = a] = points.values();
@@ -10,12 +10,24 @@ function gesture(points, rect) {
   };
 }
 
-export default function PhotoView({ children, compare }) {
+export default function PhotoView({ children, original }) {
   const frame = useRef(null);
+  const beforeCanvas = useRef(null);
+  const slider = useRef(null);
+  const sliding = useRef(false);
   const pointers = useRef(new Map());
   const tap = useRef(null);
   const [view, setView] = useState(fit);
+  const [split, setSplit] = useState(50);
   const zoomed = view.scale > 1;
+  const transform = `translate(${view.x * 100}%, ${view.y * 100}%) scale(${view.scale})`;
+
+  useLayoutEffect(() => {
+    if (!original) return;
+    beforeCanvas.current.getContext('2d').drawImage(original, 0, 0);
+    setSplit(50);
+    slider.current.focus({ preventScroll: true });
+  }, [original]);
 
   useEffect(() => {
     const element = frame.current;
@@ -33,7 +45,7 @@ export default function PhotoView({ children, compare }) {
     }
     function pinchStart(event) {
       // Keep one-finger page scrolling at fit, but reserve two fingers for the photo.
-      if (event.targetTouches.length > 1 && event.cancelable) event.preventDefault();
+      if (pointers.current.size > 1 && event.cancelable) event.preventDefault();
     }
     element.addEventListener('wheel', wheel, { passive: false });
     element.addEventListener('touchstart', pinchStart, { passive: false });
@@ -49,13 +61,24 @@ export default function PhotoView({ children, compare }) {
     event.currentTarget.setPointerCapture(event.pointerId);
     const point = { x: event.clientX, y: event.clientY };
     points.set(event.pointerId, point);
-    tap.current = points.size === 1 ? point : null;
+    // A second finger turns even a divider drag into a photo pinch.
+    sliding.current = points.size === 1 && event.target === slider.current?.parentElement;
+    if (sliding.current) {
+      event.preventDefault();
+      slider.current.focus({ preventScroll: true });
+    }
+    tap.current = points.size === 1 && !sliding.current ? point : null;
   }
 
   function move(event) {
     const points = pointers.current;
     if (!points.has(event.pointerId)) return;
     const rect = frame.current.getBoundingClientRect();
+    if (sliding.current) {
+      points.set(event.pointerId, { x: event.clientX, y: event.clientY });
+      setSplit(splitPercent(event.clientX, rect));
+      return;
+    }
     const before = gesture(points, rect);
     points.set(event.pointerId, { x: event.clientX, y: event.clientY });
     const after = gesture(points, rect);
@@ -73,11 +96,12 @@ export default function PhotoView({ children, compare }) {
       setView(current => current.scale === 1 ? reframe(current, 2, point) : reframe(current, 1, point, fit));
     }
     points.delete(event.pointerId);
+    sliding.current = false;
     tap.current = null;
   }
 
   function keyDown(event) {
-    if (event.ctrlKey || event.metaKey || event.altKey) return;
+    if (event.target === slider.current || event.ctrlKey || event.metaKey || event.altKey) return;
     const arrows = {
       ArrowLeft: { x: .15, y: 0 }, ArrowRight: { x: -.15, y: 0 },
       ArrowUp: { x: 0, y: .15 }, ArrowDown: { x: 0, y: -.15 }
@@ -98,11 +122,24 @@ export default function PhotoView({ children, compare }) {
           data-zoomed={zoomed} onKeyDown={keyDown}
           onPointerDown={start} onPointerMove={move} onPointerUp={end}
           onPointerCancel={end} onLostPointerCapture={end}>
-          <div style={{ transform: `translate(${view.x * 100}%, ${view.y * 100}%) scale(${view.scale})` }}>
-            {children}
-          </div>
+          <div style={{ transform }}>{children}</div>
+          {original && <div className="comparison" style={{ '--split': `${split}%` }}>
+            <div className="original">
+              <div style={{ transform }}>
+                <canvas ref={beforeCanvas} width={original.width} height={original.height}
+                  role="img" aria-label="Original photo" />
+              </div>
+            </div>
+            <div className="side"><span className="tag">Original</span></div>
+            <div className="side"><span className="tag">Edited</span></div>
+            <div className="divider">
+              <input ref={slider} type="range" aria-label="Compare original and edit"
+                value={split} aria-valuetext={`${split}% original on the left, ${100 - split}% edited on the right`}
+                onChange={event => setSplit(event.target.valueAsNumber)} />
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 7-5 5 5 5m6-10 5 5-5 5"/></svg>
+            </div>
+          </div>}
         </div>
-        {compare && <span className="tag">Original</span>}
       </div>
       <div className="zoom-tools" role="group" aria-label="Preview zoom">
         <button aria-label="Zoom out" disabled={!zoomed} onClick={() => setView(current => reframe(current, .5))}>
