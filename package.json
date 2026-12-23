@@ -1,0 +1,21 @@
+{
+  "name": "digilab",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "test": "node --test",
+    "deploy": "wrangler pages deploy out"
+  },
+  "dependencies": {
+    "heic-to": "^1.6.0",
+    "next": "^16.4.0",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0"
+  },
+  "devDependencies": {
+    "wrangler": "^4.150.0"
+  }
+}

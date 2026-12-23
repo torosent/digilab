@@ -1,0 +1,12 @@
+DigiLab is an independent photo editor. Its presets are creative
+interpretations of digital cameras and film, not calibrated reproductions.
+
+Sample image (cropped): https://images.unsplash.com/photo-1516483638261-f4dbaf036963
+https://unsplash.com/license
+Archivo Black: /font-license.txt
+
+HEIC fallback: heic-to 1.6.7 (LGPL v3 or later), with libheif.
+License texts: /heic-to-license.txt and /gpl-3.0.txt
+Source and build instructions: https://github.com/hoppergee/heic-to
+Corresponding package: https://registry.npmjs.org/heic-to/-/heic-to-1.6.7.tgz
+libheif source: https://github.com/strukturag/libheif/releases/tag/v1.23.7
